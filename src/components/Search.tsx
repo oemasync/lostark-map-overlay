@@ -9,7 +9,7 @@ import { getZone } from "../api/Zone";
 
 export default () => {
   const dispatch = useAppDispatch();
-  const [query, updateQuery] = useState("");
+  const [query, setQuery] = useState("");
   const [isComponentVisible, setIsComponentVisible] = useState(true);
 
   const world = useAppSelector(selectWorld);
@@ -18,7 +18,7 @@ export default () => {
 
   let characterResults = null;
 
-  if (world && world.zones) {
+  if (world?.zones) {
     const worldList = world.zones.map((zone) => {
       return { name: zone.name, location: zone.location };
     });
@@ -45,7 +45,7 @@ export default () => {
   }
 
   const onSearch = (e: React.FormEvent<HTMLInputElement>) => {
-    updateQuery(e.currentTarget.value);
+    setQuery(e.currentTarget.value);
   };
 
   const onFocus = () => {
@@ -54,11 +54,20 @@ export default () => {
 
   const onBack = () => {
     dispatch(closeZone());
-  }
+  };
 
   function getZ(zones: Array<IWorldZone>, name: string) {
     return zones.filter((zone) => zone.name === name)[0];
   }
+
+  const selectResult = (name: string) => {
+    dispatch(getWorld()).then((data) => {
+      const zones = data.payload.zones;
+      const zone = getZ(zones, name);
+      dispatch(getZone(zone));
+      setQuery("");
+    });
+  };
 
   const handleClickOutside = (event: any) => {
     if (ref.current && !ref.current.contains(event.target)) {
@@ -81,48 +90,21 @@ export default () => {
             type="text"
             name="search-input"
             id="search-input"
+            value={query}
             onChange={onSearch}
             onFocus={onFocus}
           />
           {characterResults && isComponentVisible && (
             <div className="search-results">
-              {characterResults.map((result, index) => {
+              {characterResults.map((result) => {
                 return (
-                  <div
-                    key={`searchResult${index}`}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => {
-                      dispatch(getWorld()).then((data) => {
-                        const zones = data.payload.zones;
-                        const zone = getZ(zones, result.name);
-                        dispatch(getZone(zone));
-                        updateQuery("");
-                        (
-                          document.querySelector(
-                            "#search-input"
-                          ) as HTMLInputElement
-                        ).value = "";
-                      });
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        dispatch(getWorld()).then((data) => {
-                          const zones = data.payload.zones;
-                          const zone = getZ(zones, result.name);
-                          dispatch(getZone(zone));
-                          updateQuery("");
-                          (
-                            document.querySelector(
-                              "#search-input"
-                            ) as HTMLInputElement
-                          ).value = "";
-                        });
-                      }
-                    }}
+                  <button
+                    type="button"
+                    key={`${result.name}-${result.location}`}
+                    onClick={() => selectResult(result.name)}
                   >
                     {result.name}
-                  </div>
+                  </button>
                 );
               })}
             </div>
@@ -130,7 +112,7 @@ export default () => {
         </div>
       ) : (
         <div className="search-form" id="search-form">
-          <div className="back" role="button" tabIndex={0} onClick={onBack} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onBack(); }}/>
+          <button type="button" className="back" aria-label="Back" onClick={onBack} />
         </div>
       )}
     </Fragment>

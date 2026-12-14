@@ -69,10 +69,26 @@ body {
   width: 362px;
 }
 
+.search-results button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  font: inherit;
+  padding: 16px;
+  cursor: pointer;
+  color: #fff;
+}
+
 .search-results div {
   padding: 16px;
   cursor: pointer;
   color: #fff;
+}
+
+.search-results button:hover {
+  background: rgb(35, 41, 46);
 }
 
 .search-results div:hover {
