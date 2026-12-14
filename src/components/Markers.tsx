@@ -6,110 +6,135 @@ import { useAppDispatch } from "../store/hooks";
 import { getZone } from "../api/Zone";
 import { getWorld } from "../api/World";
 import { closeZone } from "../store/slices/Zone";
+import type { AppDispatch } from "../store/store";
+import type { IWorldZone } from "../interfaces/IWorld";
+
+const findZoneByID = (zones: Array<IWorldZone>, id: string) =>
+  zones.filter((z) => z.id === id)[0];
+
+const handleMarkerClick = async (
+  dispatch: AppDispatch,
+  destinationID: string
+) => {
+  if (destinationID === "overworld") {
+    dispatch(closeZone());
+    return;
+  }
+  const destination = destinationID;
+  const world = await dispatch(getWorld());
+  const zone = findZoneByID(world.payload.zones, destination);
+  dispatch(closeZone());
+  setTimeout(() => {
+    dispatch(getZone(zone));
+  }, 500);
+};
+
+const MarkerItem = ({
+  marker,
+  data,
+  onClick,
+}: {
+  marker: IMarker;
+  data: IMarkerData;
+  onClick: (data: IMarkerData) => void;
+}) => (
+  <Marker
+    key={data.id + data.popupTitle}
+    icon={MarkerIcon(marker, data)}
+    position={new LatLng(data.coordinates[0], data.coordinates[1])}
+    eventHandlers={{
+      click: () => onClick(data),
+    }}
+  />
+);
+
+const MarkerOverlay = ({
+  marker,
+  onClick,
+}: {
+  marker: IMarker;
+  onClick: (data: IMarkerData) => void;
+}) => {
+  if (!allowedMarkers(marker.markerType)) {
+    return null;
+  }
+  return (
+    <LayersControl.Overlay
+      key={`filter_${marker.markerType}`}
+      checked
+      name={markerTitle(marker.markerType)}
+    >
+      <LayerGroup>
+        {marker.data.map((data) => (
+          <MarkerItem key={data.id + data.popupTitle} marker={marker} data={data} onClick={onClick} />
+        ))}
+      </LayerGroup>
+    </LayersControl.Overlay>
+  );
+};
 
 export default (markers: Array<IMarker>) => {
   const dispatch = useAppDispatch();
+  const onMarkerClick = (data: IMarkerData) => {
+    if (data.destinationID) {
+      handleMarkerClick(dispatch, data.destinationID);
+    }
+  };
   return (
     <LayersControl position="topright">
       {Object.keys(markers).map((key, index) => {
         const marker: IMarker = markers[index];
-        return (
-          allowedMarkers(marker.markerType) && (
-            <LayersControl.Overlay
-              key={`filter_${marker.markerType}`}
-              checked
-              name={markerTitle(marker.markerType)}
-            >
-              <LayerGroup>
-                {marker.data.map((data) => {
-                  const position = new LatLng(
-                    data.coordinates[0],
-                    data.coordinates[1]
-                  );
-                  const icon = MarkerIcon(marker, data);
-                  return (
-                    <Marker
-                      key={data.id + data.popupTitle}
-                      icon={icon}
-                      position={position}
-                      eventHandlers={{
-                        click: async () => {
-                          if (data.destinationID) {
-                            let destination: any;
-                            if (data.destinationID === "overworld") {
-                              dispatch(closeZone())
-                            } else {
-                              destination = data.destinationID;
-                              const world = await dispatch(getWorld())
-                              const zones = world.payload.zones;
-                              const zone = zones.filter((z:any) => z.id === destination)[0];
-                              dispatch(closeZone())
-                              setTimeout(() => { dispatch(getZone(zone)); }, 500);
-                            }
-                          }
-                        },
-                      }}
-                    />
-                  );
-                })}
-              </LayerGroup>
-            </LayersControl.Overlay>
-          )
-        );
+        return <MarkerOverlay key={`filter_${marker.markerType}`} marker={marker} onClick={onMarkerClick} />;
       })}
     </LayersControl>
   );
 };
 
-const allowedMarkers = (marker: string) => {
-  const markers = [
-    "Mokoko",
-    "Affinity",
-    "OGate",
-    "EMarine",
-    "Ghostship",
-    "SMerchant",
-    "HStory",
-    "AStory",
-    "Food",
-    "Ingredient",
-    "TMerchant",
-    "Minuet",
-    "Monster",
-    "SPassage",
-    "Viewpoint",
-    "Resonance",
-    "FBoss",
-    "Portal",
-  ];
+const ALLOWED_MARKER_TYPES = [
+  "Mokoko",
+  "Affinity",
+  "OGate",
+  "EMarine",
+  "Ghostship",
+  "SMerchant",
+  "HStory",
+  "AStory",
+  "Food",
+  "Ingredient",
+  "TMerchant",
+  "Minuet",
+  "Monster",
+  "SPassage",
+  "Viewpoint",
+  "Resonance",
+  "FBoss",
+  "Portal",
+];
 
-  return markers.includes(marker);
+const allowedMarkers = (marker: string) => ALLOWED_MARKER_TYPES.includes(marker);
+
+const MARKER_TITLES: Record<string, string> = {
+  Mokoko: "Mokoko",
+  Affinity: "Affinity",
+  OGate: "Gates",
+  EMarine: "Marine",
+  Ghostship: "Ghost ship",
+  SMerchant: "Merchant Ship",
+  HStory: "Hidden Story",
+  AStory: "Another Story",
+  Food: "Food",
+  Ingredient: "Ingredient",
+  TMerchant: "Merchant",
+  Minuet: "Minuet",
+  Monster: "Monster",
+  SPassage: "Secret Passage",
+  Viewpoint: "Vista",
+  Resonance: "Resonance",
+  FBoss: "Boss",
+  Portal: "Portal",
 };
 
-const markerTitle = (markerType: string) => {
-  const markers: any = {
-    Mokoko: "Mokoko",
-    Affinity: "Affinity",
-    OGate: "Gates",
-    EMarine: "Marine",
-    Ghostship: "Ghost ship",
-    SMerchant: "Merchant Ship",
-    HStory: "Hidden Story",
-    AStory: "Another Story",
-    Food: "Food",
-    Ingredient: "Ingredient",
-    TMerchant: "Merchant",
-    Minuet: "Minuet",
-    Monster: "Monster",
-    SPassage: "Secret Passage",
-    Viewpoint: "Vista",
-    Resonance: "Resonance",
-    FBoss: "Boss",
-    Portal: "Portal",
-  };
-
-  return markers[markerType];
-};
+const markerTitle = (markerType: string) => MARKER_TITLES[markerType];
 
 const MarkerIcon = (marker: IMarker, data: IMarkerData) => {
   switch (marker.markerType) {
